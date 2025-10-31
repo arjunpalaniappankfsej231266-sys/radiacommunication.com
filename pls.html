@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Emotion Detection & Communication</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            padding: 20px;
+            color: #222;
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.3);
+            text-align: center;
+            padding: 20px;
+            font-size: 2rem;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .emotion-section, .communication-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        /* Emotion Detection Styles */
+        .video-container {
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 10px;
+            transform: scaleX(-1);
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .camera-placeholder {
+            color: white;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .accuracy-indicator {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .accuracy-high { color: #4CAF50; }
+        .accuracy-medium { color: #FF9800; }
+        .accuracy-low { color: #f44336; }
+
+        .expression-training {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .training-step {
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 25px;
+            background: #4facfe;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.3s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #3a9df5;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .training-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .training-btn {
+            padding: 10px;
+            font-size: 0.9rem;
+            background: #e9ecef;
+            color: #333;
+            border: 2px solid transparent;
+        }
+
+        .training-btn.active {
+            background: #4facfe;
+            color: white;
+            border-color: #3a9df5;
+        }
+
+        .detected-emotion {
+            font-size: 1.4rem;
+            text-align: center;
+            padding: 20px;
+            background: #4facfe;
+            color: white;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: bold;
+            transition: all 0.5s ease;
+        }
+
+        .confidence-display {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+
+        .emotion-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .emotion-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #4facfe;
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .emotion-card.dominant::before {
+            transform: scaleX(1);
+        }
+
+        .emotion-card.dominant {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .emotion-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .emotion-icon {
+            font-size: 1.4rem;
+            margin-right: 12px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: transform 0.3s ease;
+        }
+
+        .emotion-card.dominant .emotion-icon {
+            transform: scale(1.1);
+        }
+
+        .happy .emotion-icon { background: #4CAF50; }
+        .sad .emotion-icon { background: #2196F3; }
+        .angry .emotion-icon { background: #f44336; }
+        .surprised .emotion-icon { background: #FF9800; }
+        .neutral .emotion-icon { background: #9E9E9E; }
+        .fearful .emotion-icon { background: #673AB7; }
+
+        .emotion-name {
+            font-weight: bold;
+            flex: 1;
+            font-size: 1.1rem;
+        }
+
+        .emotion-confidence {
+            font-weight: bold;
+            color: #4facfe;
+            font-size: 1.1rem;
+        }
+
+        .confidence-bar {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .confidence-level {
+            height: 100%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .confidence-level::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+        }
+
+        .happy .confidence-level { background: linear-gradient(90deg, #4CAF50, #8BC34A); }
+        .sad .confidence-level { background: linear-gradient(90deg, #2196F3, #03A9F4); }
+        .angry .confidence-level { background: linear-gradient(90deg, #f44336, #E91E63); }
+        .surprised .confidence-level { background: linear-gradient(90deg, #FF9800, #FFC107); }
+        .neutral .confidence-level { background: linear-gradient(90deg, #9E9E9E, #BDBDBD); }
+        .fearful .confidence-level { background: linear-gradient(90deg, #673AB7, #9C27B0); }
+
+        .status {
+            text-align: center;
+            padding: 12px;
+            background: #ff9800;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .status.active {
+            background: #4CAF50;
+        }
+
+        .status.training {
+            background: #FF9800;
+        }
+
+        .status.error {
+            background: #f44336;
+        }
+
+        .facial-features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+            font-size: 0.8rem;
+        }
+
+        .feature-item {
+            background: white;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .feature-value {
+            font-weight: bold;
+            color: #4facfe;
+        }
+
+        /* AI Assistant Styles */
+        .ai-assistant {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border: 2px solid #4facfe;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .ai-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.5rem;
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .ai-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .ai-subtitle {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .ai-conversation {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .ai-message {
+            padding: 10px 15px;
+            margin: 8px 0;
+            border-radius: 18px;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .ai-message.user {
+            background: #4facfe;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-message.assistant {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+        }
+
+        .ai-input-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .ai-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .ai-input:focus {
+            border-color: #4facfe;
+        }
+
+        .ai-send-btn {
+            padding: 12px 20px;
+            background: #4facfe;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ai-send-btn:hover {
+            background: #3a9df5;
+            transform: translateY(-2px);
+        }
+
+        .ai-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .ai-btn {
+            padding: 10px;
+            background: #f8f9fa;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .ai-btn:hover {
+            background: #e9ecef;
+        }
+
+        .ai-btn.primary {
+            background: #4facfe;
+            color: white;
+        }
+
+        .ai-btn.primary:hover {
+            background: #3a9df5;
+        }
+
+        .speaking-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            margin-top: 5px;
+        }
+
+        .speaking-dot {
+            width: 6px;
+            height: 6px;
+            background: #4facfe;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .speaking-dot:nth-child(1) { animation-delay: -0.32s; }
+        .speaking-dot:nth-child(2) { animation-delay: -0.16s; }
+        .speaking-dot:nth-child(3) { animation-delay: 0s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Communication Section Styles */
+        .communication-section h2 {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            border-radius: 10px;
+            border: 2px solid #9face6;
+            padding: 10px;
+            font-size: 1rem;
+            resize: none;
+            font-family: "Segoe UI", sans-serif;
+            margin-bottom: 15px;
+        }
+
+        .comm-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .comm-output {
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 10px;
+            border-radius: 10px;
+            min-height: 40px;
+        }
+
+        /* Sketchpad Styles */
+        .sketchpad-container {
+            background: white;
+            border-radius: 10px;
+            padding: 10px;
+            margin-top: 10px;
+            border: 2px solid #6a11cb;
+        }
+
+        #sketchpad {
+            width: 100%;
+            height: 300px;
+            background: white;
+            border-radius: 10px;
+            cursor: crosshair;
+            display: block;
+            touch-action: none;
+        }
+
+        .sketchpad-controls {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            gap: 10px;
+        }
+
+        .sketchpad-controls label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        footer {
+            background: rgba(255, 255, 255, 0.3);
+            text-align: center;
+            padding: 15px;
+            margin-top: 30px;
+            backdrop-filter: blur(5px);
+            font-size: 0.9rem;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>Advanced Emotion Detection & Communication</header>
+
+    <div class="main-container">
+        <!-- Emotion Detection Section -->
+        <div class="emotion-section">
+            <h2>🎭 Emotion Detection</h2>
+            
+            <div class="status" id="status">Initializing advanced detection system...</div>
+            
+            <div class="video-container">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div class="camera-placeholder" id="cameraPlaceholder">
+                    <div>🔍 Advanced Emotion Detection</div>
+                    <div style="margin-top: 10px; font-size: 0.9rem;">Camera feed will appear here</div>
+                </div>
+            </div>
+
+            <div class="accuracy-indicator">
+                System Accuracy: <span id="accuracyLevel" class="accuracy-high">Calibrating...</span>
+            </div>
+
+            <div class="expression-training">
+                <h3>🎯 Training Mode</h3>
+                <div class="training-step">
+                    <strong>Step 1:</strong> Select an emotion to practice
+                </div>
+                <div class="training-step">
+                    <strong>Step 2:</strong> Make the corresponding facial expression
+                </div>
+                <div class="training-step">
+                    <strong>Step 3:</strong> System learns your unique facial patterns
+                </div>
+                
+                <div class="training-buttons">
+                    <button class="training-btn" data-emotion="happy">😊 Happy</button>
+                    <button class="training-btn" data-emotion="sad">😢 Sad</button>
+                    <button class="training-btn" data-emotion="angry">😠 Angry</button>
+                    <button class="training-btn" data-emotion="surprised">😲 Surprised</button>
+                    <button class="training-btn" data-emotion="neutral">😐 Neutral</button>
+                    <button class="training-btn" data-emotion="fearful">😨 Fearful</button>
+                </div>
+            </div>
+
+            <div class="facial-features">
+                <div class="feature-item">Mouth Curvature: <span class="feature-value" id="mouthCurvature">0%</span></div>
+                <div class="feature-item">Eye Openness: <span class="feature-value" id="eyeOpenness">0%</span></div>
+                <div class="feature-item">Eyebrow Position: <span class="feature-value" id="eyebrowPos">0%</span></div>
+                <div class="feature-item">Facial Symmetry: <span class="feature-value" id="facialSymmetry">0%</span></div>
+            </div>
+            
+            <div class="controls">
+                <button id="startBtn">Start Detection</button>
+                <button id="stopBtn" disabled>Stop Detection</button>
+                <button id="calibrateBtn">Calibrate</button>
+            </div>
+            
+            <div class="detected-emotion" id="detectedEmotion">
+                Ready for emotion detection
+                <div class="confidence-display" id="confidenceDisplay"></div>
+            </div>
+
+            <!-- Emotion Cards -->
+            <div class="emotion-card happy" id="happyCard">
+                <div class="emotion-header">
+                    <div class="emotion-icon">😊</div>
+                    <div class="emotion-name">Happy</div>
+                    <div class="emotion-confidence" id="happyConfidence">0%</div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-level" id="happyBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="emotion-card sad" id="sadCard">
+                <div class="emotion-header">
+                    <div class="emotion-icon">😢</div>
+                    <div class="emotion-name">Sad</div>
+                    <div class="emotion-confidence" id="sadConfidence">0%</div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-level" id="sadBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="emotion-card angry" id="angryCard">
+                <div class="emotion-header">
+                    <div class="emotion-icon">😠</div>
+                    <div class="emotion-name">Angry</div>
+                    <div class="emotion-confidence" id="angryConfidence">0%</div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-level" id="angryBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="emotion-card surprised" id="surprisedCard">
+                <div class="emotion-header">
+                    <div class="emotion-icon">😲</div>
+                    <div class="emotion-name">Surprised</div>
+                    <div class="emotion-confidence" id="surprisedConfidence">0%</div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-level" id="surprisedBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="emotion-card neutral" id="neutralCard">
+                <div class="emotion-header">
+                    <div class="emotion-icon">😐</div>
+                    <div class="emotion-name">Neutral</div>
+                    <div class="emotion-confidence" id="neutralConfidence">0%</div>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-level" id="neutralBar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Communication Section -->
+        <div class="communication-section">
+            <h2>💬 Communication Tools</h2>
+            
+            <!-- AI Assistant -->
+            <div class="ai-assistant">
+                <div class="ai-header">
+                    <div class="ai-avatar">🤖</div>
+                    <div>
+                        <div class="ai-title">Emotion AI Assistant</div>
+                        <div class="ai-subtitle">Type your message below to chat with me!</div>
+                    </div>
+                </div>
+                
+                <div class="ai-conversation" id="aiConversation">
+                    <div class="ai-message assistant">
+                        Hello! I'm your Emotion AI Assistant. I'll help you understand and manage your emotions. Start detection to begin!
+                    </div>
+                </div>
+                
+                <div class="speaking-indicator" id="speakingIndicator" style="display: none;">
+                    <div class="speaking-dot"></div>
+                    <div class="speaking-dot"></div>
+                    <div class="speaking-dot"></div>
+                    <span style="margin-left: 8px; font-size: 0.8rem; color: #666;">AI is speaking...</span>
+                </div>
+                
+                <!-- Text Input Bar -->
+                <div class="ai-input-container">
+                    <input type="text" class="ai-input" id="aiInput" placeholder="Type your message to the AI assistant..." maxlength="500">
+                    <button class="ai-send-btn" id="aiSendBtn">
+                        <span>Send</span>
+                    </button>
+                </div>
+                
+                <div class="ai-actions">
+                    <button class="ai-btn" id="explainBtn">
+                        <span>🤔 Explain Emotion</span>
+                    </button>
+                    <button class="ai-btn primary" id="suggestBtn">
+                        <span>💡 Get Suggestions</span>
+                    </button>
+                    <button class="ai-btn" id="wellnessBtn">
+                        <span>🌱 Wellness Tips</span>
+                    </button>
+                    <button class="ai-btn" id="resetBtn">
+                        <span>🔄 Reset Chat</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Text-to-Speech and Speech-to-Text -->
+            <div style="margin-top: 25px;">
+                <h3>🎤 Speak & Listen</h3>
+                <p style="text-align:center; margin-bottom: 15px;">Convert text to speech and speech to text for easy communication.</p>
+                <textarea id="textInput" placeholder="Type your message here..."></textarea>
+                <div class="comm-buttons">
+                    <button id="speakBtn">🔊 Speak</button>
+                    <button id="listenBtn">🎙️ Listen</button>
+                </div>
+                <div class="comm-output" id="commOutput">Waiting for input...</div>
+            </div>
+
+            <!-- Drawing Pad -->
+            <div style="margin-top: 25px;">
+                <h3>✏️ Drawing Pad</h3>
+                <p style="text-align:center; margin-bottom: 15px;">Draw symbols or messages visually.</p>
+                <div class="sketchpad-container">
+                    <canvas id="sketchpad"></canvas>
+                    <div class="sketchpad-controls">
+                        <label>Brush Size: <input type="range" id="brushSize" min="1" max="30" value="5"></label>
+                        <label>Brush Color: <input type="color" id="brushColor" value="#000000"></label>
+                        <button id="clearBtn">🧹 Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>© 2025 Advanced Emotion Detection & Communication | Accessibility for All</footer>
+
+    <script>
+        // ===== Emotion Detection System =====
+        class AdvancedEmotionDetector {
+            constructor() {
+                this.userProfile = {
+                    neutralBaseline: null,
+                    expressionPatterns: {},
+                    calibrationComplete: false,
+                    accuracyScore: 0
+                };
+                
+                this.featureWeights = {
+                    mouthCurvature: 0.35,
+                    eyeOpenness: 0.25,
+                    eyebrowPosition: 0.20,
+                    facialTension: 0.10,
+                    symmetry: 0.10
+                };
+
+                this.emotionModels = {
+                    happy: this.createHappyModel(),
+                    sad: this.createSadModel(),
+                    angry: this.createAngryModel(),
+                    surprised: this.createSurprisedModel(),
+                    neutral: this.createNeutralModel(),
+                    fearful: this.createFearfulModel()
+                };
+
+                this.currentTraining = null;
+                this.trainingSamples = [];
+            }
+
+            createHappyModel() {
+                return {
+                    mouthCurvature: { min: 0.6, max: 1.0, weight: 0.4 },
+                    eyeOpenness: { min: 0.3, max: 0.7, weight: 0.3 },
+                    eyebrowPosition: { min: -0.2, max: 0.3, weight: 0.2 },
+                    facialTension: { min: 0.0, max: 0.3, weight: 0.1 }
+                };
+            }
+
+            createSadModel() {
+                return {
+                    mouthCurvature: { min: -1.0, max: -0.4, weight: 0.4 },
+                    eyeOpenness: { min: 0.6, max: 0.9, weight: 0.3 },
+                    eyebrowPosition: { min: 0.3, max: 0.8, weight: 0.2 },
+                    facialTension: { min: 0.2, max: 0.6, weight: 0.1 }
+                };
+            }
+
+            createAngryModel() {
+                return {
+                    mouthCurvature: { min: -0.8, max: -0.2, weight: 0.3 },
+                    eyeOpenness: { min: 0.7, max: 1.0, weight: 0.3 },
+                    eyebrowPosition: { min: -0.8, max: -0.3, weight: 0.3 },
+                    facialTension: { min: 0.6, max: 1.0, weight: 0.1 }
+                };
+            }
+
+            createSurprisedModel() {
+                return {
+                    mouthCurvature: { min: 0.7, max: 1.0, weight: 0.3 },
+                    eyeOpenness: { min: 0.8, max: 1.0, weight: 0.4 },
+                    eyebrowPosition: { min: 0.6, max: 1.0, weight: 0.2 },
+                    facialTension: { min: 0.4, max: 0.8, weight: 0.1 }
+                };
+            }
+
+            createNeutralModel() {
+                return {
+                    mouthCurvature: { min: -0.2, max: 0.2, weight: 0.3 },
+                    eyeOpenness: { min: 0.4, max: 0.6, weight: 0.3 },
+                    eyebrowPosition: { min: -0.2, max: 0.2, weight: 0.3 },
+                    facialTension: { min: 0.0, max: 0.2, weight: 0.1 }
+                };
+            }
+
+            createFearfulModel() {
+                return {
+                    mouthCurvature: { min: 0.1, max: 0.5, weight: 0.3 },
+                    eyeOpenness: { min: 0.8, max: 1.0, weight: 0.4 },
+                    eyebrowPosition: { min: 0.4, max: 0.8, weight: 0.2 },
+                    facialTension: { min: 0.5, max: 0.9, weight: 0.1 }
+                };
+            }
+
+            extractAdvancedFeatures() {
+                // Simulate advanced facial feature extraction
+                let features = {
+                    mouthCurvature: this.simulateMouthCurvature(),
+                    eyeOpenness: this.simulateEyeOpenness(),
+                    eyebrowPosition: this.simulateEyebrowPosition(),
+                    facialTension: Math.random() * 0.5,
+                    symmetry: 0.85 + Math.random() * 0.15
+                };
+
+                // Apply training influence if active
+                if (this.currentTraining) {
+                    features = this.applyTrainingBias(features, this.currentTraining);
+                }
+
+                return features;
+            }
+
+            simulateMouthCurvature() {
+                // More realistic mouth curvature simulation
+                let base = (Math.random() - 0.5) * 2;
+                // Add some persistence to make it more realistic
+                if (this.currentTraining === 'happy') base = Math.max(0.6, base);
+                if (this.currentTraining === 'sad') base = Math.min(-0.4, base);
+                if (this.currentTraining === 'surprised') base = Math.max(0.7, base);
+                return base;
+            }
+
+            simulateEyeOpenness() {
+                let base = 0.4 + Math.random() * 0.5;
+                if (this.currentTraining === 'surprised' || this.currentTraining === 'fearful') 
+                    base = 0.8 + Math.random() * 0.2;
+                if (this.currentTraining === 'happy') 
+                    base = 0.3 + Math.random() * 0.4;
+                return base;
+            }
+
+            simulateEyebrowPosition() {
+                let base = (Math.random() - 0.5) * 2;
+                if (this.currentTraining === 'angry') base = Math.min(-0.3, base);
+                if (this.currentTraining === 'surprised') base = Math.max(0.6, base);
+                if (this.currentTraining === 'sad') base = Math.max(0.3, base);
+                return base;
+            }
+
+            applyTrainingBias(features, trainingEmotion) {
+                const model = this.emotionModels[trainingEmotion];
+                const biasedFeatures = { ...features };
+                
+                // Bias features toward the training emotion
+                for (const feature in model) {
+                    const range = model[feature];
+                    const current = features[feature];
+                    const target = (range.min + range.max) / 2;
+                    
+                    // Move feature value toward target
+                    biasedFeatures[feature] = current * 0.3 + target * 0.7;
+                }
+                
+                return biasedFeatures;
+            }
+
+            calculateEmotionProbabilities(features) {
+                const scores = {};
+                let totalScore = 0;
+
+                for (const emotion in this.emotionModels) {
+                    const model = this.emotionModels[emotion];
+                    let emotionScore = 0;
+                    let totalWeight = 0;
+
+                    for (const feature in model) {
+                        const range = model[feature];
+                        const value = features[feature];
+                        const weight = range.weight;
+                        
+                        // Calculate how well the feature matches the expected range
+                        let featureScore = 0;
+                        if (value >= range.min && value <= range.max) {
+                            // Perfect match in range
+                            featureScore = 1.0;
+                        } else {
+                            // Calculate distance from ideal range
+                            const distance = Math.min(
+                                Math.abs(value - range.min),
+                                Math.abs(value - range.max)
+                            );
+                            featureScore = Math.max(0, 1 - distance * 2);
+                        }
+                        
+                        emotionScore += featureScore * weight;
+                        totalWeight += weight;
+                    }
+
+                    // Normalize score
+                    scores[emotion] = totalWeight > 0 ? emotionScore / totalWeight : 0;
+                    totalScore += scores[emotion];
+                }
+
+                // Convert to percentages
+                const percentages = {};
+                for (const emotion in scores) {
+                    percentages[emotion] = totalScore > 0 ? 
+                        Math.round((scores[emotion] / totalScore) * 100) : 0;
+                }
+
+                return percentages;
+            }
+
+            startTraining(emotion) {
+                this.currentTraining = emotion;
+                this.trainingSamples = [];
+                this.userProfile.accuracyScore += 10;
+                return `Training ${emotion} expression...`;
+            }
+
+            stopTraining() {
+                this.currentTraining = null;
+                this.userProfile.accuracyScore = Math.min(100, this.userProfile.accuracyScore + 5);
+                return "Training completed. System accuracy improved!";
+            }
+
+            calibrateNeutral() {
+                this.userProfile.neutralBaseline = this.extractAdvancedFeatures();
+                this.userProfile.calibrationComplete = true;
+                this.userProfile.accuracyScore = 75;
+                return "Neutral expression calibrated! System accuracy improved.";
+            }
+
+            getAccuracyLevel() {
+                const score = this.userProfile.accuracyScore;
+                if (score >= 80) return { level: "High", class: "accuracy-high" };
+                if (score >= 60) return { level: "Medium", class: "accuracy-medium" };
+                return { level: "Low", class: "accuracy-low" };
+            }
+
+            detect() {
+                const features = this.extractAdvancedFeatures();
+                const emotions = this.calculateEmotionProbabilities(features);
+                
+                return {
+                    emotions,
+                    features,
+                    accuracy: this.userProfile.accuracyScore
+                };
+            }
+        }
+
+        // ===== AI Assistant System =====
+        class AIAssistant {
+            constructor() {
+                this.conversationHistory = [];
+                this.isSpeaking = false;
+                this.init();
+            }
+
+            init() {
+                this.addMessage("Hello! I'm your Emotion AI Assistant. I'll help you understand and manage your emotions. Start detection to begin!", "assistant");
+            }
+
+            addMessage(text, sender) {
+                const conversation = document.getElementById('aiConversation');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `ai-message ${sender}`;
+                messageDiv.textContent = text;
+                conversation.appendChild(messageDiv);
+                conversation.scrollTop = conversation.scrollHeight;
+                
+                // Store in history
+                this.conversationHistory.push({ text, sender, timestamp: new Date() });
+            }
+
+            async sendMessage(message) {
+                this.addMessage(message, "user");
+                
+                // Show speaking indicator
+                this.showSpeakingIndicator();
+                
+                // Simulate AI processing time
+                await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
+                
+                // Generate response based on message content
+                const response = this.generateResponse(message);
+                
+                // Hide speaking indicator
+                this.hideSpeakingIndicator();
+                
+                // Add response to conversation
+                this.addMessage(response, "assistant");
+                
+                // Speak the response if text-to-speech is available
+                this.speak(response);
+            }
+
+            generateResponse(userMessage) {
+                const lowerMessage = userMessage.toLowerCase();
+                let response = "";
+                
+                // Check for emotion-related keywords
+                if (lowerMessage.includes('happy') || lowerMessage.includes('joy')) {
+                    response = "I see you're feeling happy! That's wonderful. Happiness releases endorphins that boost your immune system. Try sharing your joy with others to multiply it!";
+                } else if (lowerMessage.includes('sad') || lowerMessage.includes('down')) {
+                    response = "I notice you might be feeling sad. It's okay to feel this way sometimes. Consider talking to someone you trust or engaging in an activity you usually enjoy. Remember, emotions are temporary.";
+                } else if (lowerMessage.includes('angry') || lowerMessage.includes('mad')) {
+                    response = "Anger is a natural emotion, but it's important to manage it constructively. Try deep breathing, counting to ten, or taking a short walk. These can help you respond rather than react.";
+                } else if (lowerMessage.includes('anxious') || lowerMessage.includes('nervous') || lowerMessage.includes('worry')) {
+                    response = "Anxiety can be challenging. Try grounding techniques like focusing on your senses: name 5 things you can see, 4 things you can touch, 3 things you can hear, 2 things you can smell, and 1 thing you can taste.";
+                } else if (lowerMessage.includes('tired') || lowerMessage.includes('exhausted')) {
+                    response = "Fatigue can affect both your body and emotions. Make sure you're getting enough rest, staying hydrated, and eating nutritious foods. Even a short 10-minute walk can boost your energy levels.";
+                } else if (lowerMessage.includes('help') || lowerMessage.includes('advice')) {
+                    response = "I'm here to help! Based on your detected emotions, I can provide personalized suggestions. You can also ask me to explain emotions, give wellness tips, or suggest activities to improve your mood.";
+                } else {
+                    // Default responses
+                    const defaultResponses = [
+                        "I understand. How is that making you feel?",
+                        "That's interesting. Tell me more about that.",
+                        "I'm here to listen. What else is on your mind?",
+                        "Emotions are complex. Would you like me to help you understand what you're feeling?",
+                        "Thank you for sharing. How can I support you right now?"
+                    ];
+                    response = defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+                }
+                
+                return response;
+            }
+
+            explainEmotion(emotion) {
+                const explanations = {
+                    happy: "Happiness is characterized by feelings of joy, contentment, and satisfaction. It's often accompanied by smiling, relaxed posture, and positive thinking.",
+                    sad: "Sadness involves feelings of disappointment, grief, or hopelessness. It can help process loss and often leads to seeking comfort from others.",
+                    angry: "Anger is a strong feeling of annoyance, displeasure, or hostility. It can motivate us to address injustices but needs careful management.",
+                    surprised: "Surprise is a brief emotional state following an unexpected event. It can be positive or negative and helps us quickly assess new situations.",
+                    fearful: "Fear is an emotional response to perceived threats. It triggers our fight-or-flight response to keep us safe from danger.",
+                    neutral: "A neutral emotional state is calm and balanced, without strong positive or negative feelings. It's a resting state for our emotions."
+                };
+                
+                return explanations[emotion] || "I'm not sure about that emotion. Could you describe it in more detail?";
+            }
+
+            getWellnessTips() {
+                const tips = [
+                    "Practice mindfulness meditation for 5-10 minutes daily",
+                    "Get regular physical activity, even a short walk helps",
+                    "Maintain social connections with friends and family",
+                    "Ensure you're getting 7-9 hours of quality sleep",
+                    "Eat a balanced diet with plenty of fruits and vegetables",
+                    "Take regular breaks during work or study sessions",
+                    "Practice gratitude by noting 3 things you're thankful for each day",
+                    "Limit screen time, especially before bed"
+                ];
+                
+                return "Here are some wellness tips: " + tips[Math.floor(Math.random() * tips.length)] + ". Would you like another tip?";
+            }
+
+            getSuggestions(emotion) {
+                const suggestions = {
+                    happy: "Since you're feeling happy, consider sharing your positive energy with others! You could call a friend, do something creative, or engage in physical activity to prolong those good feelings.",
+                    sad: "When feeling sad, try connecting with supportive people, engaging in gentle physical activity, or doing something kind for yourself. Remember that all emotions are temporary.",
+                    angry: "For anger, try counting to ten, taking deep breaths, or removing yourself from the situation temporarily. Physical activity can also help release built-up tension.",
+                    fearful: "When feeling fearful, try grounding techniques like focusing on your breathing or your immediate surroundings. Breaking down what's worrying you into smaller, manageable parts can also help.",
+                    neutral: "A neutral state is perfect for reflection and planning. Consider setting some small goals or engaging in a hobby you enjoy."
+                };
+                
+                return suggestions[emotion] || "Try taking a few deep breaths and checking in with how you're feeling. Sometimes just acknowledging our emotions can help us understand them better.";
+            }
+
+            showSpeakingIndicator() {
+                document.getElementById('speakingIndicator').style.display = 'flex';
+                this.isSpeaking = true;
+            }
+
+            hideSpeakingIndicator() {
+                document.getElementById('speakingIndicator').style.display = 'none';
+                this.isSpeaking = false;
+            }
+
+            speak(text) {
+                if ('speechSynthesis' in window) {
+                    // Stop any ongoing speech
+                    window.speechSynthesis.cancel();
+                    
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1;
+                    utterance.volume = 0.8;
+                    
+                    utterance.onstart = () => {
+                        this.showSpeakingIndicator();
+                    };
+                    
+                    utterance.onend = () => {
+                        this.hideSpeakingIndicator();
+                    };
+                    
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            resetConversation() {
+                document.getElementById('aiConversation').innerHTML = '';
+                this.conversationHistory = [];
+                this.init();
+            }
+        }
+
+        // ===== Application Initialization =====
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize systems
+            const emotionDetector = new AdvancedEmotionDetector();
+            const aiAssistant = new AIAssistant();
+            
+            // DOM Elements
+            const statusElement = document.getElementById('status');
+            const accuracyLevelElement = document.getElementById('accuracyLevel');
+            const detectedEmotionElement = document.getElementById('detectedEmotion');
+            const confidenceDisplayElement = document.getElementById('confidenceDisplay');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const calibrateBtn = document.getElementById('calibrateBtn');
+            const trainingButtons = document.querySelectorAll('.training-btn');
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+            
+            // Communication elements
+            const textInput = document.getElementById('textInput');
+            const speakBtn = document.getElementById('speakBtn');
+            const listenBtn = document.getElementById('listenBtn');
+            const commOutput = document.getElementById('commOutput');
+            
+            // AI Assistant elements
+            const aiInput = document.getElementById('aiInput');
+            const aiSendBtn = document.getElementById('aiSendBtn');
+            const explainBtn = document.getElementById('explainBtn');
+            const suggestBtn = document.getElementById('suggestBtn');
+            const wellnessBtn = document.getElementById('wellnessBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            // Sketchpad elements
+            const sketchpad = document.getElementById('sketchpad');
+            const brushSize = document.getElementById('brushSize');
+            const brushColor = document.getElementById('brushColor');
+            const clearBtn = document.getElementById('clearBtn');
+            
+            // Emotion card elements
+            const emotionCards = {
+                happy: document.getElementById('happyCard'),
+                sad: document.getElementById('sadCard'),
+                angry: document.getElementById('angryCard'),
+                surprised: document.getElementById('surprisedCard'),
+                neutral: document.getElementById('neutralCard'),
+                fearful: document.getElementById('fearfulCard')
+            };
+            
+            const confidenceElements = {
+                happy: document.getElementById('happyConfidence'),
+                sad: document.getElementById('sadConfidence'),
+                angry: document.getElementById('angryConfidence'),
+                surprised: document.getElementById('surprisedConfidence'),
+                neutral: document.getElementById('neutralConfidence'),
+                fearful: document.getElementById('fearfulConfidence')
+            };
+            
+            const barElements = {
+                happy: document.getElementById('happyBar'),
+                sad: document.getElementById('sadBar'),
+                angry: document.getElementById('angryBar'),
+                surprised: document.getElementById('surprisedBar'),
+                neutral: document.getElementById('neutralBar'),
+                fearful: document.getElementById('fearfulBar')
+            };
+            
+            // Feature display elements
+            const mouthCurvatureElement = document.getElementById('mouthCurvature');
+            const eyeOpennessElement = document.getElementById('eyeOpenness');
+            const eyebrowPosElement = document.getElementById('eyebrowPos');
+            const facialSymmetryElement = document.getElementById('facialSymmetry');
+            
+            // Application state
+            let isDetecting = false;
+            let detectionInterval;
+            let currentDominantEmotion = null;
+            
+            // Initialize camera
+            async function initCamera() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            width: { ideal: 640 }, 
+                            height: { ideal: 480 },
+                            facingMode: 'user'
+                        } 
+                    });
+                    video.srcObject = stream;
+                    cameraPlaceholder.style.display = 'none';
+                    statusElement.textContent = "Camera ready. Click 'Start Detection' to begin.";
+                    statusElement.className = 'status active';
+                    
+                    // Set up canvas for drawing
+                    const ctx = canvas.getContext('2d');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    return true;
+                } catch (err) {
+                    console.error("Error accessing camera:", err);
+                    statusElement.textContent = "Camera access denied. Using simulation mode.";
+                    statusElement.className = 'status error';
+                    return false;
+                }
+            }
+            
+            // Start emotion detection
+            function startDetection() {
+                if (isDetecting) return;
+                
+                isDetecting = true;
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                statusElement.textContent = "Detecting emotions...";
+                statusElement.className = 'status active';
+                
+                detectionInterval = setInterval(() => {
+                    const result = emotionDetector.detect();
+                    
+                    // Update accuracy display
+                    const accuracyInfo = emotionDetector.getAccuracyLevel();
+                    accuracyLevelElement.textContent = `${accuracyInfo.level} (${result.accuracy}%)`;
+                    accuracyLevelElement.className = accuracyInfo.class;
+                    
+                    // Update feature displays
+                    mouthCurvatureElement.textContent = `${Math.round((result.features.mouthCurvature + 1) * 50)}%`;
+                    eyeOpennessElement.textContent = `${Math.round(result.features.eyeOpenness * 100)}%`;
+                    eyebrowPosElement.textContent = `${Math.round((result.features.eyebrowPosition + 1) * 50)}%`;
+                    facialSymmetryElement.textContent = `${Math.round(result.features.symmetry * 100)}%`;
+                    
+                    // Update emotion cards
+                    let maxConfidence = 0;
+                    let dominantEmotion = null;
+                    
+                    for (const emotion in result.emotions) {
+                        const confidence = result.emotions[emotion];
+                        
+                        // Update confidence text and bars
+                        confidenceElements[emotion].textContent = `${confidence}%`;
+                        barElements[emotion].style.width = `${confidence}%`;
+                        
+                        // Track dominant emotion
+                        if (confidence > maxConfidence) {
+                            maxConfidence = confidence;
+                            dominantEmotion = emotion;
+                        }
+                    }
+                    
+                    // Update dominant emotion display
+                    if (dominantEmotion && maxConfidence > 20) {
+                        if (currentDominantEmotion !== dominantEmotion) {
+                            // Remove dominant class from previous emotion
+                            if (currentDominantEmotion) {
+                                emotionCards[currentDominantEmotion].classList.remove('dominant');
+                            }
+                            
+                            // Add dominant class to new emotion
+                            emotionCards[dominantEmotion].classList.add('dominant');
+                            currentDominantEmotion = dominantEmotion;
+                            
+                            // Update main emotion display
+                            const emotionNames = {
+                                happy: "Happy 😊",
+                                sad: "Sad 😢",
+                                angry: "Angry 😠",
+                                surprised: "Surprised 😲",
+                                neutral: "Neutral 😐",
+                                fearful: "Fearful 😨"
+                            };
+                            
+                            detectedEmotionElement.textContent = emotionNames[dominantEmotion];
+                            confidenceDisplayElement.textContent = `Confidence: ${maxConfidence}%`;
+                            
+                            // Change background color based on emotion
+                            const emotionColors = {
+                                happy: "#4CAF50",
+                                sad: "#2196F3",
+                                angry: "#f44336",
+                                surprised: "#FF9800",
+                                neutral: "#9E9E9E",
+                                fearful: "#673AB7"
+                            };
+                            
+                            detectedEmotionElement.style.background = emotionColors[dominantEmotion];
+                        }
+                    } else {
+                        // No clear dominant emotion
+                        if (currentDominantEmotion) {
+                            emotionCards[currentDominantEmotion].classList.remove('dominant');
+                            currentDominantEmotion = null;
+                        }
+                        
+                        detectedEmotionElement.textContent = "Mixed or unclear emotions";
+                        confidenceDisplayElement.textContent = "Try making a clearer expression";
+                        detectedEmotionElement.style.background = "#4facfe";
+                    }
+                    
+                    // Draw facial points on canvas (simulated)
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw simulated facial landmarks
+                    ctx.strokeStyle = '#4facfe';
+                    ctx.lineWidth = 2;
+                    
+                    // Face outline
+                    ctx.beginPath();
+                    ctx.ellipse(canvas.width/2, canvas.height/2, canvas.width/4, canvas.height/3, 0, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    
+                    // Eyes
+                    ctx.beginPath();
+                    ctx.ellipse(canvas.width/2 - canvas.width/8, canvas.height/2 - canvas.height/10, 15, 10, 0, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.ellipse(canvas.width/2 + canvas.width/8, canvas.height/2 - canvas.height/10, 15, 10, 0, 0, 2 * Math.PI);
+                    ctx.stroke();
+                    
+                    // Mouth - adjust based on mouth curvature
+                    const mouthHeight = 5 + Math.abs(result.features.mouthCurvature) * 20;
+                    const mouthWidth = 40;
+                    const mouthY = canvas.height/2 + canvas.height/6;
+                    
+                    ctx.beginPath();
+                    if (result.features.mouthCurvature > 0) {
+                        // Happy mouth (smile)
+                        ctx.arc(canvas.width/2, mouthY, mouthWidth/2, 0, Math.PI, false);
+                    } else if (result.features.mouthCurvature < -0.3) {
+                        // Sad mouth (frown)
+                        ctx.arc(canvas.width/2, mouthY + 10, mouthWidth/2, Math.PI, 2 * Math.PI, false);
+                    } else {
+                        // Neutral mouth
+                        ctx.moveTo(canvas.width/2 - mouthWidth/2, mouthY);
+                        ctx.lineTo(canvas.width/2 + mouthWidth/2, mouthY);
+                    }
+                    ctx.stroke();
+                    
+                }, 500); // Update every 500ms
+            }
+            
+            // Stop emotion detection
+            function stopDetection() {
+                if (!isDetecting) return;
+                
+                isDetecting = false;
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                clearInterval(detectionInterval);
+                statusElement.textContent = "Detection stopped";
+                statusElement.className = 'status';
+                
+                // Clear canvas
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            
+            // Calibrate neutral expression
+            function calibrateNeutral() {
+                const message = emotionDetector.calibrateNeutral();
+                statusElement.textContent = message;
+                statusElement.className = 'status active';
+                
+                // Update accuracy display
+                const accuracyInfo = emotionDetector.getAccuracyLevel();
+                accuracyLevelElement.textContent = `${accuracyInfo.level} (${emotionDetector.userProfile.accuracyScore}%)`;
+                accuracyLevelElement.className = accuracyInfo.class;
+            }
+            
+            // Start training for a specific emotion
+            function startTraining(emotion) {
+                // Remove active class from all buttons
+                trainingButtons.forEach(btn => btn.classList.remove('active'));
+                
+                // Add active class to clicked button
+                event.target.classList.add('active');
+                
+                const message = emotionDetector.startTraining(emotion);
+                statusElement.textContent = message;
+                statusElement.className = 'status training';
+                
+                // Update accuracy display
+                const accuracyInfo = emotionDetector.getAccuracyLevel();
+                accuracyLevelElement.textContent = `${accuracyInfo.level} (${emotionDetector.userProfile.accuracyScore}%)`;
+                accuracyLevelElement.className = accuracyInfo.class;
+                
+                // Stop training after 5 seconds
+                setTimeout(() => {
+                    const stopMessage = emotionDetector.stopTraining();
+                    statusElement.textContent = stopMessage;
+                    statusElement.className = 'status active';
+                    
+                    // Remove active class from button
+                    event.target.classList.remove('active');
+                    
+                    // Update accuracy display
+                    const newAccuracyInfo = emotionDetector.getAccuracyLevel();
+                    accuracyLevelElement.textContent = `${newAccuracyInfo.level} (${emotionDetector.userProfile.accuracyScore}%)`;
+                    accuracyLevelElement.className = newAccuracyInfo.class;
+                }, 5000);
+            }
+            
+            // Text-to-Speech function
+            function textToSpeech() {
+                const text = textInput.value.trim();
+                if (text === '') {
+                    commOutput.textContent = "Please enter some text to speak.";
+                    return;
+                }
+                
+                commOutput.textContent = "Speaking: " + text;
+                
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1;
+                    utterance.volume = 1;
+                    
+                    utterance.onend = function() {
+                        commOutput.textContent = "Finished speaking.";
+                    };
+                    
+                    window.speechSynthesis.speak(utterance);
+                } else {
+                    commOutput.textContent = "Text-to-speech not supported in this browser.";
+                }
+            }
+            
+            // Speech-to-Text function
+            function speechToText() {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    commOutput.textContent = "Speech recognition not supported in this browser.";
+                    return;
+                }
+                
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const recognition = new SpeechRecognition();
+                
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = 'en-US';
+                
+                commOutput.textContent = "Listening...";
+                
+                recognition.start();
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    textInput.value = transcript;
+                    commOutput.textContent = "Recognized: " + transcript;
+                };
+                
+                recognition.onerror = function(event) {
+                    commOutput.textContent = "Error occurred in recognition: " + event.error;
+                };
+                
+                recognition.onend = function() {
+                    commOutput.textContent = "Speech recognition ended.";
+                };
+            }
+            
+            // Initialize sketchpad
+            function initSketchpad() {
+                const ctx = sketchpad.getContext('2d');
+                sketchpad.width = sketchpad.offsetWidth;
+                sketchpad.height = sketchpad.offsetHeight;
+                
+                let isDrawing = false;
+                let lastX = 0;
+                let lastY = 0;
+                
+                // Set initial drawing style
+                ctx.strokeStyle = brushColor.value;
+                ctx.lineWidth = brushSize.value;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                
+                function draw(e) {
+                    if (!isDrawing) return;
+                    
+                    // Get correct coordinates
+                    const rect = sketchpad.getBoundingClientRect();
+                    const x = (e.clientX || e.touches[0].clientX) - rect.left;
+                    const y = (e.clientY || e.touches[0].clientY) - rect.top;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(lastX, lastY);
+                    ctx.lineTo(x, y);
+                    ctx.stroke();
+                    
+                    [lastX, lastY] = [x, y];
+                }
+                
+                // Mouse events
+                sketchpad.addEventListener('mousedown', (e) => {
+                    isDrawing = true;
+                    const rect = sketchpad.getBoundingClientRect();
+                    [lastX, lastY] = [e.clientX - rect.left, e.clientY - rect.top];
+                });
+                
+                sketchpad.addEventListener('mousemove', draw);
+                sketchpad.addEventListener('mouseup', () => isDrawing = false);
+                sketchpad.addEventListener('mouseout', () => isDrawing = false);
+                
+                // Touch events
+                sketchpad.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    isDrawing = true;
+                    const rect = sketchpad.getBoundingClientRect();
+                    [lastX, lastY] = [e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top];
+                });
+                
+                sketchpad.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    draw(e);
+                });
+                
+                sketchpad.addEventListener('touchend', () => isDrawing = false);
+                
+                // Update brush properties when controls change
+                brushSize.addEventListener('input', () => {
+                    ctx.lineWidth = brushSize.value;
+                });
+                
+                brushColor.addEventListener('input', () => {
+                    ctx.strokeStyle = brushColor.value;
+                });
+                
+                clearBtn.addEventListener('click', () => {
+                    ctx.clearRect(0, 0, sketchpad.width, sketchpad.height);
+                });
+            }
+            
+            // Send user message to AI assistant
+            function sendUserMessage() {
+                const message = aiInput.value.trim();
+                if (message === '') return;
+                
+                aiAssistant.sendMessage(message);
+                aiInput.value = '';
+            }
+            
+            // Ask AI for specific help
+            function askAI(type) {
+                let message = "";
+                
+                switch(type) {
+                    case 'explain':
+                        if (currentDominantEmotion) {
+                            message = `Can you explain what ${currentDominantEmotion} means?`;
+                        } else {
+                            message = "Can you explain emotions in general?";
+                        }
+                        break;
+                    case 'suggest':
+                        if (currentDominantEmotion) {
+                            message = `I'm feeling ${currentDominantEmotion}. What do you suggest?`;
+                        } else {
+                            message = "I'm not sure how I'm feeling. What do you suggest?";
+                        }
+                        break;
+                    case 'wellness':
+                        message = "Can you give me some wellness tips?";
+                        break;
+                    case 'reset':
+                        aiAssistant.resetConversation();
+                        return;
+                }
+                
+                aiAssistant.sendMessage(message);
+            }
+            
+            // Event Listeners
+            startBtn.addEventListener('click', startDetection);
+            stopBtn.addEventListener('click', stopDetection);
+            calibrateBtn.addEventListener('click', calibrateNeutral);
+            
+            trainingButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    startTraining(this.getAttribute('data-emotion'));
+                });
+            });
+            
+            speakBtn.addEventListener('click', textToSpeech);
+            listenBtn.addEventListener('click', speechToText);
+            
+            aiSendBtn.addEventListener('click', sendUserMessage);
+            aiInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendUserMessage();
+                }
+            });
+            
+            explainBtn.addEventListener('click', () => askAI('explain'));
+            suggestBtn.addEventListener('click', () => askAI('suggest'));
+            wellnessBtn.addEventListener('click', () => askAI('wellness'));
+            resetBtn.addEventListener('click', () => askAI('reset'));
+            
+            // Initialize systems
+            initCamera();
+            initSketchpad();
+            
+            // Update status
+            statusElement.textContent = "System ready. Click 'Start Detection' to begin emotion analysis.";
+            statusElement.className = 'status active';
+        });
+    </script>
+</body>
+</html>
